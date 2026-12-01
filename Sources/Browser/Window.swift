@@ -112,7 +112,6 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
     private var creatingTab = false
     private lazy var tabStrip = ObserverTabStrip(owner: self,
         currentSpace: { [weak self] in self?.currentSpace },
-        selectedID: { [weak self] in self?.selectedTabs[$0.record.id] },
         selectTab: { [weak self] in self?.selectTab(at: $0, in: $1) },
         request: { [weak self] in self?.performObserverRequest($0) },
         copyURL: { [weak self] url in
@@ -328,9 +327,9 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
     }
     private func selectTab(at index: Int, in space: Space) {
         guard space.tabs.indices.contains(index) else { return }
+        if displayed === space.tabs[index] { tabStrip.scrollToTab(at: index) }
         selectedTabs[space.record.id] = space.tabs[index].id
         transientMessage = nil; saveSelection(); refresh()
-        tabStrip.scrollToTab(at: index)
     }
     @objc private func showAnnouncedPopup() {
         guard let space = currentSpace, let popup = announcedPopup,
@@ -583,7 +582,6 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
             selectedSpace = createdSpace; selectedTabs[createdSpace] = createdTab
             sidebar.search.stringValue = ""; transientMessage = nil; saveSelection()
             refresh()
-            tabStrip.scrollToLastTab()
             if let url {
                 window.makeFirstResponder(displayed?.webView)
                 performObserverRequest(Request(command: "open", args: [url], options: ["space": createdSpace.uuidString, "tab": createdTab.uuidString]))
@@ -944,11 +942,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
     @objc func previousTab(_ sender: Any?) { cycleTab(-1) }
     private func cycleTab(_ delta: Int) {
         guard let space = currentSpace, let index = space.tabs.firstIndex(where: { $0 === displayed }) else { return }
-        selectedTabs[space.record.id] = space.tabs[(index + delta + space.tabs.count) % space.tabs.count].id
-        saveSelection(); refresh()
-        if let index = space.tabs.firstIndex(where: { $0 === displayed }) {
-            tabStrip.scrollToTab(at: index)
-        }
+        selectTab(at: (index + delta + space.tabs.count) % space.tabs.count, in: space)
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { saveSelection(); sender.orderOut(nil); return false }
 }

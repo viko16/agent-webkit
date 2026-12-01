@@ -4,7 +4,7 @@ import AppKit
 final class ObserverTabStrip: NSObject, NSMenuItemValidation {
     private weak var owner: ObserverWindow?
     private let currentSpace: () -> Space?
-    private let selectedID: (Space) -> UUID?
+    private var selectedTabID: UUID?
     private let selectTab: (Int, Space) -> Void
     private let request: (Request) -> Void
     private let copyURL: (String) -> Void
@@ -15,12 +15,11 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
     private var tabWidths: [NSLayoutConstraint] = []
     private var tabSignature = ""
 
-    init(owner: ObserverWindow, currentSpace: @escaping () -> Space?, selectedID: @escaping (Space) -> UUID?,
+    init(owner: ObserverWindow, currentSpace: @escaping () -> Space?,
          selectTab: @escaping (Int, Space) -> Void, request: @escaping (Request) -> Void,
          copyURL: @escaping (String) -> Void, handoff: @escaping (Space, Tab) -> Void) {
         self.owner = owner
         self.currentSpace = currentSpace
-        self.selectedID = selectedID
         self.selectTab = selectTab
         self.request = request
         self.copyURL = copyURL
@@ -51,6 +50,7 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
     func clear() {
         tabStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         tabSignature = ""
+        selectedTabID = nil
         tabWidths = []
         allTabs.isHidden = true
     }
@@ -61,10 +61,6 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
         view.scrollToVisible(view.bounds)
     }
 
-    func scrollToLastTab() {
-        if let view = tabStack.arrangedSubviews.last { view.scrollToVisible(view.bounds) }
-    }
-
     func refresh(in space: Space, activeTab tab: Tab?) {
         let signature = space.tabs.map {
             let activity = space.activity[$0.id]
@@ -73,6 +69,10 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
         if signature != tabSignature {
             tabSignature = signature
             updateTabs(in: space, activeTab: tab)
+            if selectedTabID != tab?.id {
+                selectedTabID = tab?.id
+                if let index = space.tabs.firstIndex(where: { $0 === tab }) { scrollToTab(at: index) }
+            }
         }
     }
 
@@ -314,11 +314,6 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
         for constraint in tabWidths where constraint.constant != width { constraint.constant = width }
         tabStack.frame.size = NSSize(width: count * width + (count - 1) * tabStack.spacing + tabStack.edgeInsets.left + tabStack.edgeInsets.right, height: 38)
         tabStack.layoutSubtreeIfNeeded()
-        if let space = currentSpace(), let selected = selectedID(space),
-           let index = space.tabs.firstIndex(where: { $0.id == selected }), tabStack.arrangedSubviews.indices.contains(index) {
-            let active = tabStack.arrangedSubviews[index]
-            active.scrollToVisible(active.bounds)
-        }
     }
     @objc private func closeTabButton(_ sender: NSButton) {
         guard let space = currentSpace(), let raw = sender.identifier?.rawValue, let tabID = UUID(uuidString: raw) else { return }

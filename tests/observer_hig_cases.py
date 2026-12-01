@@ -119,6 +119,17 @@ def verify_observer_hig(cli, native, base):
         narrow = probe('hig-toolbar')
     assert popover_items.isdisjoint(wide['overflow']) and popover_items.issubset(narrow['overflow']), (wide, narrow)
     assert 'observer.address' not in narrow['overflow'], narrow
+    extra_tabs = [cli('tab', 'new', '--space', name)['tabId'] for _ in range(4)]
+    last = extra_tabs[-1]
+    offset = probe('tab-scroll', tab=last, reveal='yes')['offset']
+    assert offset > 0
+    op('evaluate', 'document.title = "Updated"')
+    assert probe('tab-scroll', tab=last)['offset'] == offset
+    native('', 'pick', tab=last)
+    native('', 'pick', tab=tab)
+    assert probe('tab-scroll', tab=tab)['offset'] < offset
+    for extra in extra_tabs:
+        cli('tab', 'close', '--space', name, '--tab', extra)
     check_popovers()
     missing = probe('hig-toolbar', hidden='yes')
     assert not missing['toolbarVisible'] and not missing['sidebarCollapsed'], missing

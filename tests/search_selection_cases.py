@@ -19,6 +19,7 @@ from skill_workflow import cleanup_test_services, verify_cleanup
 
 
 ROOT = Path(__file__).resolve().parents[1]
+MAX_TABS_PER_SPACE = 5
 
 
 def search_fixture(out):
@@ -171,7 +172,7 @@ def main():
     _, proxy_env = prepare_proxy_settings(out)
     state = Path(tempfile.mkdtemp(prefix='aw-search-'))
     env = dict(os.environ, **proxy_env, BROWSER_DATA_DIR=str(state), BROWSER_SOCKET=str(state / 'browser.sock'),
-               BROWSER_MAX_TABS_PER_SPACE='3', BROWSER_TEST_SEARCH_RESPONSE=str(out / 'search-response.json'))
+               BROWSER_MAX_TABS_PER_SPACE=str(MAX_TABS_PER_SPACE), BROWSER_TEST_SEARCH_RESPONSE=str(out / 'search-response.json'))
     download_gate = Event()
     site, events = origin(download_gate=download_gate)
     base = f'http://127.0.0.1:{site.server_address[1]}/index.html'
@@ -365,10 +366,11 @@ def main():
                 assert len(cli('tab', 'list', '--space', personal['id'])) == 2
             finally:
                 state.chmod(permissions)
-            new_tab(personal)
+            for _ in range(2, MAX_TABS_PER_SPACE):
+                new_tab(personal)
             limited = native('personal', 'new-tab')
             assert limited['errorSheet'] and limited['probe']['sheetText'] and limited['query'] == 'personal', limited
-            assert len(cli('tab', 'list', '--space', personal['id'])) == 3
+            assert len(cli('tab', 'list', '--space', personal['id'])) == MAX_TABS_PER_SPACE
             assert native('personal', 'sheet', button=limited['probe']['buttons'][0])['probe']['dispatched']
             deferred = cli('space', 'create', 'test-deferred', '--proxy', 'direct')
             native('test-deferred', 'choose')

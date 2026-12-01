@@ -93,6 +93,9 @@ extension ObserverWindow {
             return [view] + view.subviews.flatMap { controls($0) }
         }
         switch action {
+        case "tab-scroll":
+            if request["reveal"] == "yes", let row { row.scrollToVisible(row.bounds) }
+            return ["offset": row?.enclosingScrollView?.contentView.bounds.minX ?? -1]
         case "find-composition":
             pageFind.perform(.showFindInterface)
             guard let field = controls(pageFind).compactMap({ $0 as? NSSearchField }).first,
