@@ -18,6 +18,8 @@ final class ObserverPageContent: NSObject {
     private let actions: Actions
     let host = NSView()
     private let addressHint = NSTextField(labelWithString: "")
+    private let handoffHint = NSTextField(labelWithString: "已复制接管命令，粘贴给 Agent 即可")
+    var handoffMessage: String { handoffHint.stringValue }
     private let addressHintBar = ChromeBarView()
     private let dialogArea = NSStackView()
     private let popupNotice = ChromeBarView()
@@ -137,10 +139,13 @@ final class ObserverPageContent: NSObject {
         addressHintBar.alignment = .centerX
         addressHintBar.edgeInsets = NSEdgeInsets(top: 4, left: 16, bottom: 5, right: 16)
         addressHintBar.fillColor = .controlBackgroundColor
-        addressHintBar.tintColor = NSColor.systemRed.withAlphaComponent(0.06)
         addressHintBar.bottomBorder = true
-        addressHintBar.addArrangedSubview(addressHint)
-        addressHint.widthAnchor.constraint(lessThanOrEqualTo: addressHintBar.widthAnchor, constant: -32).isActive = true
+        handoffHint.font = addressHint.font
+        handoffHint.isHidden = true
+        for hint in [addressHint, handoffHint] {
+            addressHintBar.addArrangedSubview(hint)
+            hint.widthAnchor.constraint(lessThanOrEqualTo: addressHintBar.widthAnchor, constant: -32).isActive = true
+        }
         addressHintBar.isHidden = true
         [tabBar, addressHintBar, progress, popupNotice, banner, dialogArea, pageFind, host, footer].forEach {
             column.addArrangedSubview($0); $0.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
@@ -207,7 +212,13 @@ final class ObserverPageContent: NSObject {
     func setAddressHint(_ message: String?) {
         if let message { addressHint.stringValue = message }
         addressHint.isHidden = message == nil
-        addressHintBar.isHidden = message == nil
+        addressHintBar.tintColor = message == nil ? nil : NSColor.systemRed.withAlphaComponent(0.06)
+        addressHintBar.isHidden = addressHint.isHidden && handoffHint.isHidden
+    }
+
+    func showHandoffHint(_ visible: Bool) {
+        handoffHint.isHidden = !visible
+        addressHintBar.isHidden = addressHint.isHidden && handoffHint.isHidden
     }
 
     func updatePopup(_ announcedPopup: Tab?, tab: Tab?) {

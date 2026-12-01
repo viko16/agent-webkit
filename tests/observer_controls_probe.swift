@@ -71,6 +71,7 @@ private extension ObserverPageContent {
     var probeDialogs: NSStackView { dialogArea }
     var probeRetry: NSButton { retry }
     var probeHint: NSTextField { addressHint }
+    var probeHandoffHint: NSTextField { handoffHint }
     var probeStatus: NSTextField { status }
     var probeBanner: NSTextField { bannerText }
 }
@@ -164,6 +165,7 @@ extension ObserverWindow {
                     "fullError": page.probeErrorScroll.isHidden ? "" : page.probeFullError.string, "selectable": page.probeFullError.isSelectable,
                     "bounded": page.probeErrorScroll.bounds.height <= 100, "editing": editingAddress, "address": address.stringValue,
                     "editor": address.currentEditor()?.string ?? "",
+                    "handoffHint": page.probeHandoffHint.isHiddenOrHasHiddenAncestor ? "" : page.probeHandoffHint.stringValue,
                     "ring": address.focusRingType != .none, "axLabel": address.cell?.accessibilityLabel() ?? "",
                     "axRole": address.cell?.accessibilityRole()?.rawValue ?? "", "axValue": address.cell?.accessibilityValue() as? String ?? "",
                     "axElement": address.cell?.isAccessibilityElement() == true, "axTitle": window.accessibilityTitle() ?? "",

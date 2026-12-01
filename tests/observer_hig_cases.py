@@ -58,6 +58,7 @@ def verify_observer_hig(cli, native, base):
     assert menu('Space', 'copyCurrentSpaceID', 'yes')['copied'] == space['id']
     copied = menu('文件', 'copyCommand', 'yes')['copied']
     assert space['id'] in copied and tab in copied
+    assert probe()['handoffHint'] == '已复制接管命令，粘贴给 Agent 即可'
     assert not menu('文件', 'closeOtherTabs:')['enabled']
     assert menu('文件', 'closeCurrentTab:')['title'] == '隐藏观察窗口'
 

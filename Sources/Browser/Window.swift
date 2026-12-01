@@ -358,6 +358,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         activityExpiry?.cancel()
         page.prepareEmptyState(restoring: model.restoring, creatingTab: creatingTab, space: currentSpace, hasSpaces: !model.spaces.isEmpty)
         guard let space = currentSpace else {
+            page.showHandoffHint(false)
             endAddressSession()
             displayed?.park(); displayed = nil
             page.showNoSpace(searching: !sidebar.search.stringValue.isEmpty)
@@ -381,6 +382,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         }
         tabStrip.refresh(in: space, activeTab: tab)
         if displayed !== tab {
+            page.showHandoffHint(false)
             // An unfinished address belongs to the tab where it was typed.
             pageActionError = nil
             clearAddressHint()
@@ -856,16 +858,14 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         let text = "\(cliCommandName) snapshot --space \(space.record.id.uuidString) --tab \(tab.id.uuidString)\(socketArgument)"
         guard copyToPasteboard(text) else { return }
         copiedTab = tab.id
-        if tab !== displayed {
-            showTransientMessage("已复制接管命令")
-        } else {
-            updateStatus()
-        }
+        page.showHandoffHint(true)
+        updateStatus()
         NSAccessibility.post(element: handoff, notification: .announcementRequested,
-                             userInfo: [.announcement: "已复制接管命令", .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+                             userInfo: [.announcement: page.handoffMessage, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
         copyFeedbackExpiry?.cancel()
         copyFeedbackExpiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            self?.page.showHandoffHint(false)
             self?.copiedTab = nil; self?.updateStatus()
         }
     }
