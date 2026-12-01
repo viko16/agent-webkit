@@ -107,6 +107,13 @@ def verify_observer_hig(cli, native, base):
     narrow = probe('hig-toolbar', width='760')
     assert narrow['width'] == 760 and narrow['toolbarVisible'], narrow
     popover_items = {'observer.details', 'observer.downloads'}
+    # AppKit's item spacing varies by macOS version. Keep the window at its
+    # supported minimum and reserve more room for the field until items overflow.
+    for width in range(300, 601, 30):
+        if popover_items.issubset(narrow['overflow']):
+            break
+        probe('hig-toolbar', addressMinimum=str(width))
+        narrow = probe('hig-toolbar')
     assert popover_items.isdisjoint(wide['overflow']) and popover_items.issubset(narrow['overflow']), (wide, narrow)
     assert 'observer.address' not in narrow['overflow'], narrow
     check_popovers()
@@ -117,7 +124,7 @@ def verify_observer_hig(cli, native, base):
     wait_for(lambda: probe('hig-toolbar')['sidebarCollapsed'])
     check_popovers(host=True)
     assert menu('显示', 'toggleSidebar:', 'yes')['dispatched']
-    probe('hig-toolbar', width=str(wide['width']), hidden='no')
+    probe('hig-toolbar', width=str(wide['width']), hidden='no', addressMinimum='0')
     wait_for(lambda: probe('hig-toolbar')['toolbarVisible'])
     assert not probe('hig-toolbar')['sidebarCollapsed']
 

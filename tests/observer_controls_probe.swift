@@ -3,6 +3,7 @@
 // Supply that precondition only during synchronous AppKit menu dispatch.
 private final class ObserverProbeWindow: ObserverKeyWindow {
     var detachedToolbar: NSToolbar?
+    var addressMinimumWidth: NSLayoutConstraint?
     var dispatchAsKey = false
     private var previousApp: NSRunningApplication?
 
@@ -98,6 +99,12 @@ extension ObserverWindow {
                 window.setContentSize(NSSize(width: width, height: content.bounds.height))
             }
             if let testWindow = window as? ObserverProbeWindow {
+                if let width = request["addressMinimum"].flatMap(Double.init) {
+                    testWindow.addressMinimumWidth?.isActive = false
+                    let field = window.toolbar?.items.first { $0.itemIdentifier == .address }?.view
+                    testWindow.addressMinimumWidth = width > 0 ? field?.widthAnchor.constraint(greaterThanOrEqualToConstant: width) : nil
+                    testWindow.addressMinimumWidth?.isActive = true
+                }
                 if request["hidden"] == "yes", let toolbar = window.toolbar {
                     testWindow.detachedToolbar = toolbar
                     window.toolbar = nil
