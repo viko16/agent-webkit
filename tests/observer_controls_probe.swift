@@ -99,6 +99,17 @@ extension ObserverWindow {
         case "tab-scroll":
             if request["reveal"] == "yes", let row { row.scrollToVisible(row.bounds) }
             return ["offset": row?.enclosingScrollView?.contentView.bounds.minX ?? -1]
+        case "foreground-dialog":
+            let wasKey = window.isKeyWindow
+            let previousID = displayed?.announcedDialogID
+            let testWindow = window as? ObserverProbeWindow
+            testWindow?.dispatchAsKey = true
+            defer { testWindow?.dispatchAsKey = false }
+            let focus = window.firstResponder
+            let notification = Notification(name: NSWindow.didBecomeKeyNotification, object: window)
+            window.delegate?.windowDidBecomeKey?(notification)
+            return ["id": displayed?.announcedDialogID ?? "", "sameFocus": focus === window.firstResponder,
+                    "backgroundSilent": wasKey || previousID != displayed?.dialogs.firstPending?.id]
         case "find-composition":
             pageFind.perform(.showFindInterface)
             guard let field = controls(pageFind).compactMap({ $0 as? NSSearchField }).first,

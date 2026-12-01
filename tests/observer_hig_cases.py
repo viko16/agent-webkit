@@ -149,6 +149,7 @@ def verify_observer_hig(cli, native, base):
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(op, 'evaluate', 'confirm("hold navigation layout")')
         dialog = wait_for(lambda: op('dialog', 'list')['value']['dialogs'])[0]
+        assert probe('foreground-dialog') == {'id': dialog['id'], 'sameFocus': True, 'backgroundSilent': True}
         for selector in ['zoomIn:', 'zoomOut:', 'resetZoom:']:
             item = menu('显示', selector, 'force')
             assert not item['enabled'] and item['zoom'] == zoom, item

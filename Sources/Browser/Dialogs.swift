@@ -36,6 +36,10 @@ final class DialogStore {
 
     var hasPending: Bool { !pending.isEmpty }
     var firstPending: Pending? { pending.first }
+    var pendingPresentation: (dialog: Pending?, count: Int) {
+        expire()
+        return (pending.first, pending.count)
+    }
     var pendingIDs: Set<String> { expire(); return Set(pending.map(\.id)) }
     var pendingCount: Int { expire(); return pending.count }
     func expired(since start: UInt64) -> Bool { lastExpiry >= start }

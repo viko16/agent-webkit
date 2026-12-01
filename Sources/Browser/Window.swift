@@ -300,6 +300,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         finishAddressEditing()
     }
     func windowDidResignKey(_ notification: Notification) { endAddressSession() }
+    func windowDidBecomeKey(_ notification: Notification) { page.updateDialogs(for: displayed) }
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         guard !textView.hasMarkedText() else { return false }
         if control === sidebar.search, selector == #selector(NSResponder.insertNewline(_:)) {

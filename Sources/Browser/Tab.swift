@@ -43,6 +43,7 @@ final class Tab: NSObject, WKNavigationDelegate, WKUIDelegate {
     var openerTabID: UUID?
     var hasUnreadPopupNotice = false
     var pendingAddressDraft: String?
+    var announcedDialogID: String?
     var lastNavigationRejection: BrowserError? {
         didSet { observerDismissedRejection = false }
     }

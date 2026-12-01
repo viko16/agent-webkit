@@ -235,8 +235,7 @@ final class ObserverPageContent: NSObject {
     }
 
     func updateDialogs(for tab: Tab?) {
-        let pendingDialog = tab?.dialogs.firstPending
-        let pendingCount = tab?.dialogs.pendingCount ?? 0
+        let (pendingDialog, pendingCount) = tab?.dialogs.pendingPresentation ?? (nil, 0)
         let previousDialog = dialogArea.arrangedSubviews.first as? PageDialogView
         if previousDialog?.dialogID != pendingDialog?.id {
             previousDialog?.removeFromSuperview()
@@ -248,6 +247,11 @@ final class ObserverPageContent: NSObject {
             dialogArea.isHidden = pendingDialog == nil
         } else if pendingDialog != nil {
             previousDialog?.updatePendingCount(pendingCount)
+        }
+        if let tab, let dialog = dialogArea.arrangedSubviews.first as? PageDialogView,
+           dialog.window?.isKeyWindow == true, tab.announcedDialogID != dialog.dialogID {
+            tab.announcedDialogID = dialog.dialogID
+            dialog.announcePendingReply()
         }
     }
 

@@ -5,6 +5,7 @@ import AppKit
 @MainActor
 final class PageDialogView: NSStackView, NSTextFieldDelegate {
     let dialogID: String
+    private let originLabel: String
     private let deadline: UInt64
     private weak var store: DialogStore?
     private let metaLabel = NSTextField(labelWithString: "")
@@ -18,6 +19,7 @@ final class PageDialogView: NSStackView, NSTextFieldDelegate {
 
     init(_ dialog: DialogStore.Pending, totalPending: Int = 1, store: DialogStore) {
         dialogID = dialog.id
+        originLabel = dialog.origin == "opaque" ? "来源不明的页面" : dialog.origin
         deadline = dialog.deadline
         self.totalPending = max(1, totalPending)
         self.store = store
@@ -28,12 +30,11 @@ final class PageDialogView: NSStackView, NSTextFieldDelegate {
         spacing = 6
         edgeInsets = NSEdgeInsets(top: 8, left: 16, bottom: 10, right: 16)
 
-        let origin = dialog.origin == "opaque" ? "来源不明的页面" : dialog.origin
-        let heading = NSTextField(labelWithString: "网页对话框 · " + origin)
+        let heading = NSTextField(labelWithString: "网页对话框 · " + originLabel)
         heading.font = .systemFont(ofSize: 12, weight: .semibold)
         heading.lineBreakMode = .byTruncatingMiddle
         heading.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        heading.toolTip = origin
+        heading.toolTip = originLabel
 
         metaLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
         metaLabel.textColor = .secondaryLabelColor
@@ -100,6 +101,11 @@ final class PageDialogView: NSStackView, NSTextFieldDelegate {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func announcePendingReply() {
+        NSAccessibility.post(element: self, notification: .announcementRequested,
+                             userInfo: [.announcement: originLabel + "，网页等待回复", .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
 
     func updatePendingCount(_ count: Int) {
         let clamped = max(1, count)
