@@ -33,6 +33,9 @@ def verify_observer_hig(cli, native, base):
     assert probe()['title'] == name + ' — Agent WebKit'
     full = base + '?editing=yes#section'
     op('open', full)
+    assert probe('find-composition') == {
+        'marked': True, 'return': False, 'escape': False, 'text': '拼音', 'closed': True,
+    }
     fullscreen = menu('显示', 'toggleFullScreen:')
     assert fullscreen['key'] == 'f' and fullscreen['matchingKeys'] == 1, fullscreen
     assert probe('tab-list-menu') == dict(listed=1, enabled=1)

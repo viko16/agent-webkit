@@ -93,6 +93,20 @@ extension ObserverWindow {
             return [view] + view.subviews.flatMap { controls($0) }
         }
         switch action {
+        case "find-composition":
+            pageFind.perform(.showFindInterface)
+            guard let field = controls(pageFind).compactMap({ $0 as? NSSearchField }).first,
+                  let editor = field.currentEditor() as? NSTextView else { return [:] }
+            editor.setMarkedText("拼", selectedRange: NSRange(location: 1, length: 0), replacementRange: editor.selectedRange())
+            let enter = #selector(NSResponder.insertNewline(_:))
+            let escape = #selector(NSResponder.cancelOperation(_:))
+            let composing = editor.hasMarkedText()
+            let handledReturn = pageFind.control(field, textView: editor, doCommandBy: enter)
+            let handledEscape = pageFind.control(field, textView: editor, doCommandBy: escape)
+            editor.insertText("拼音", replacementRange: editor.markedRange())
+            let committed = editor.string
+            let closed = pageFind.control(field, textView: editor, doCommandBy: escape) && pageFind.isHidden
+            return ["marked": composing, "return": handledReturn, "escape": handledEscape, "text": committed, "closed": closed]
         case "tab-list-menu": return tabStrip.probeTabMenu()
         case "hig-toolbar":
             if let width = request["width"].flatMap(Double.init), let content = window.contentView {

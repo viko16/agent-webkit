@@ -64,6 +64,7 @@ final class PageFindBar: NSStackView, NSSearchFieldDelegate {
     }
     func controlTextDidChange(_ notification: Notification) { find(backwards: false) }
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard !textView.hasMarkedText() else { return false }
         if selector == #selector(NSResponder.cancelOperation(_:)) { close(); return true }
         if selector == #selector(NSResponder.insertNewline(_:)) {
             find(backwards: NSApp.currentEvent?.modifierFlags.contains(.shift) == true); return true
