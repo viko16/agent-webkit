@@ -31,6 +31,7 @@ def verify_observer_hig(cli, native, base):
 
     native(name, 'choose')
     assert probe()['title'] == name + ' — Agent WebKit'
+    assert probe('tab-context-menu', tab=tab)['titles'] == ['重新加载', '交给 Agent']
     full = base + '?editing=yes#section'
     op('open', full)
     assert probe('find-composition') == {

@@ -167,37 +167,43 @@ final class ObserverSidebar: NSObject, NSTableViewDataSource, NSTableViewDelegat
         let noSheet = owner.window.attachedSheet == nil
         let row = table.clickedRow
         guard filteredSpaces.indices.contains(row) else {
+            guard !model.restoring, noSheet, (try? model.checkTabCapacity(addingTabs: 1)) != nil else { return }
             let createItem = NSMenuItem(title: "新建 Space…", action: #selector(ObserverWindow.createSpace), keyEquivalent: "")
             createItem.target = owner
-            createItem.isEnabled = !model.restoring && noSheet
             menu.addItem(createItem)
             return
         }
         let space = filteredSpaces[row]
         let canMutate = !space.busy && !model.restoring && noSheet
-        let newTabItem = NSMenuItem(title: "新建标签页", action: #selector(contextNewTab(_:)), keyEquivalent: "")
-        newTabItem.target = self; newTabItem.representedObject = space.record.id; newTabItem.isEnabled = canMutate && !isCreatingTab()
-        menu.addItem(newTabItem)
-
-        let detailsItem = NSMenuItem(title: "Space 信息", action: #selector(contextShowDetails(_:)), keyEquivalent: "")
-        detailsItem.target = self; detailsItem.representedObject = space.record.id; detailsItem.isEnabled = noSheet
-        menu.addItem(detailsItem)
+        if canMutate && !isCreatingTab() && space.networkError == nil,
+           (try? model.checkTabCapacity(in: space, addingTabs: 1)) != nil {
+            let item = menu.addItem(withTitle: "新建标签页", action: #selector(contextNewTab(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = space.record.id
+        }
+        if noSheet {
+            let item = menu.addItem(withTitle: "Space 信息", action: #selector(contextShowDetails(_:)), keyEquivalent: "")
+            item.target = self; item.representedObject = space.record.id
+        }
 
         let copyIDItem = NSMenuItem(title: "复制 Space ID", action: #selector(contextCopySpaceID(_:)), keyEquivalent: "")
         copyIDItem.target = self; copyIDItem.representedObject = space.record.id
         menu.addItem(copyIDItem)
 
-        menu.addItem(.separator())
-
-        let suspendItem = NSMenuItem(title: space.suspended ? "恢复 Space" : "休眠 Space…", action: #selector(contextSpaceRequest(_:)), keyEquivalent: "")
-        suspendItem.target = self; suspendItem.isEnabled = canMutate
-        suspendItem.representedObject = Request(command: space.suspended ? "space.resume" : "space.suspend", args: [space.record.id.uuidString], options: [:])
-        menu.addItem(suspendItem)
+        guard canMutate && !space.activity.values.contains(where: { $0.executing > 0 }) else { return }
+        let canToggle = space.suspended ? (try? model.checkTabCapacity(in: space, addingTabs: 0)) != nil
+            : !space.tabs.contains(where: { $0.downloads.hasActive })
+        if space.configurationError == nil && canToggle {
+            menu.addItem(.separator())
+            let suspendItem = NSMenuItem(title: space.suspended ? "恢复 Space" : "休眠 Space…", action: #selector(contextSpaceRequest(_:)), keyEquivalent: "")
+            suspendItem.target = self
+            suspendItem.representedObject = Request(command: space.suspended ? "space.resume" : "space.suspend", args: [space.record.id.uuidString], options: [:])
+            menu.addItem(suspendItem)
+        }
 
         menu.addItem(.separator())
 
         let removeItem = NSMenuItem(title: "删除 Space…", action: #selector(contextSpaceRequest(_:)), keyEquivalent: "")
-        removeItem.target = self; removeItem.isEnabled = canMutate
+        removeItem.target = self
         removeItem.representedObject = Request(command: "space.delete", args: [space.record.id.uuidString], options: [:])
         menu.addItem(removeItem)
     }

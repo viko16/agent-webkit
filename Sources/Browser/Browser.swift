@@ -221,7 +221,7 @@ final class BrowserModel {
 
     private func resume(_ space: Space) throws {
         guard space.suspended else { return }
-        try checkCapacity(space: space, addingTabs: 0, addingViews: space.record.tabs.count)
+        try checkTabCapacity(in: space, addingTabs: 0)
         let previous = space.record
         try space.activate()
         space.record.suspended = false
@@ -239,6 +239,11 @@ final class BrowserModel {
             if tab.persistedURL != "about:blank", let url = URL(string: tab.persistedURL) { tab.load(url) }
         }
         changed?()
+    }
+
+    func checkTabCapacity(in space: Space? = nil, addingTabs: Int) throws {
+        let restoringViews = space.flatMap { $0.suspended ? $0.record.tabs.count : nil } ?? 0
+        try checkCapacity(space: space, addingTabs: addingTabs, addingViews: restoringViews + addingTabs)
     }
 
     private func checkCapacity(space: Space? = nil, addingTabs: Int, addingViews: Int, popup: Bool = false) throws {
@@ -411,7 +416,7 @@ final class BrowserModel {
             }
             let tab = TabRecord(id: UUID(), url: "about:blank")
             let tls = r.options["ignore-certificate-errors"] == "true" ? TLSConfiguration.insecure : try r.options["ca-cert"].map { try TLSConfiguration(path: $0) }
-            try checkCapacity(addingTabs: 1, addingViews: 1)
+            try checkTabCapacity(addingTabs: 1)
             let record = SpaceRecord(id: UUID(), name: name, proxy: proxy, tabs: [tab], tls: tls)
             let space = try Space(record)
             records.append(record)
@@ -597,7 +602,7 @@ final class BrowserModel {
         if command == "open" { _ = try validateURL(arg(0)) }
         if command == "tab.new" { _ = try validateURL(r.args.first ?? "about:blank") }
         if command == "tab.new" {
-            try checkCapacity(space: space, addingTabs: 1, addingViews: space.suspended ? space.record.tabs.count + 1 : 1)
+            try checkTabCapacity(in: space, addingTabs: 1)
         }
         if command == "tab.close" {
             var record = space.record

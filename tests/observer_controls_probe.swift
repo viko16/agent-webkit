@@ -93,6 +93,8 @@ extension ObserverWindow {
             return [view] + view.subviews.flatMap { controls($0) }
         }
         switch action {
+        case "tab-context-menu":
+            return ["titles": row?.contextMenuProvider?()?.items.map(\.title) ?? []]
         case "tab-scroll":
             if request["reveal"] == "yes", let row { row.scrollToVisible(row.bounds) }
             return ["offset": row?.enclosingScrollView?.contentView.bounds.minX ?? -1]

@@ -166,30 +166,20 @@ final class ObserverTabStrip: NSObject, NSMenuItemValidation {
         let running = (space.activity[tabID]?.executing ?? 0) > 0
         let canOperate = !space.busy && !owner.model.restoring && owner.window.attachedSheet == nil
 
-        let reloadItem = NSMenuItem(title: "重新加载", action: #selector(contextReloadTab(_:)), keyEquivalent: "")
-        reloadItem.target = self; reloadItem.representedObject = target; reloadItem.isEnabled = canOperate
-        menu.addItem(reloadItem)
+        func add(_ title: String, _ action: Selector, _ object: Any) {
+            let item = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
+            item.target = self
+            item.representedObject = object
+        }
+        if canOperate && !running && space.networkError == nil { add("重新加载", #selector(contextReloadTab(_:)), target) }
+        if tab.persistedURL != "about:blank" { add("复制网址", #selector(contextCopyTabURL(_:)), tab.persistedURL) }
+        add("交给 Agent", #selector(contextHandoffTab(_:)), target)
 
-        let copyURLItem = NSMenuItem(title: "复制网址", action: #selector(contextCopyTabURL(_:)), keyEquivalent: "")
-        copyURLItem.target = self; copyURLItem.representedObject = tab.persistedURL
-        copyURLItem.isEnabled = tab.persistedURL != "about:blank"
-        menu.addItem(copyURLItem)
-
-        let handoffItem = NSMenuItem(title: "交给 Agent", action: #selector(contextHandoffTab(_:)), keyEquivalent: "")
-        handoffItem.target = self; handoffItem.representedObject = target
-        menu.addItem(handoffItem)
-
-        menu.addItem(.separator())
-
-        let closeItem = NSMenuItem(title: "关闭标签页", action: #selector(contextCloseTab(_:)), keyEquivalent: "")
-        closeItem.target = self; closeItem.representedObject = target
-        closeItem.isEnabled = space.tabs.count > 1 && canOperate && !running
-        menu.addItem(closeItem)
-
-        let closeOthersItem = NSMenuItem(title: "关闭其他标签页", action: #selector(contextCloseOtherTabs(_:)), keyEquivalent: "")
-        closeOthersItem.target = self; closeOthersItem.representedObject = target
-        closeOthersItem.isEnabled = canCloseOthers(in: space, keeping: tabID)
-        menu.addItem(closeOthersItem)
+        let closeTab = space.tabs.count > 1 && canOperate && !running
+        let closeOthers = canCloseOthers(in: space, keeping: tabID)
+        if closeTab || closeOthers { menu.addItem(.separator()) }
+        if closeTab { add("关闭标签页", #selector(contextCloseTab(_:)), target) }
+        if closeOthers { add("关闭其他标签页", #selector(contextCloseOtherTabs(_:)), target) }
         return menu
     }
 
