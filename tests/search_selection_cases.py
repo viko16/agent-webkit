@@ -383,6 +383,9 @@ def main():
             native('')
             for space in cli('space', 'list'):
                 cli('space', 'delete', space['id'])
+            empty_window = native('', 'cmd-w')['probe']
+            assert empty_window['dispatched'] and not empty_window['visible'], empty_window
+            native('', 'reopen-background')
             new_tab(None)
             verify_observer_hig(cli, native, base)
             verify_observer_regressions(cli, native, base)

@@ -502,8 +502,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         return false
     }
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        let lastTab = currentSpace?.record.tabs.count == 1
-        if menuItem.action == #selector(closeCurrentTab(_:)) { menuItem.title = lastTab ? "隐藏观察窗口" : "关闭当前标签页" }
+        if menuItem.action == #selector(closeCurrentTab(_:)) { menuItem.title = closeHidesWindow ? "隐藏观察窗口" : "关闭当前标签页" }
         if menuItem.action == #selector(toggleSpaceSuspension(_:)) || menuItem.action == #selector(deleteCurrentSpace(_:)) {
             ObserverSidebar.bindSpaceAction(menuItem, space: currentSpace, delete: menuItem.action == #selector(deleteCurrentSpace(_:)))
         }
@@ -513,7 +512,7 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         guard window.isVisible, !window.isMiniaturized, window.attachedSheet == nil else { return false }
         if let key = NSApp.keyWindow, key !== window, isMainMenuItem(menuItem) { return false }
         if menuItem.action == #selector(closeCurrentTab(_:)) {
-            if lastTab { return window.isKeyWindow }
+            if closeHidesWindow { return window.isKeyWindow }
             guard window.isKeyWindow, let space = currentSpace, let tab = displayed else { return false }
             return !space.busy && space.tabs.count > 1 && (space.activity[tab.id]?.executing ?? 0) == 0
         }
@@ -668,10 +667,12 @@ final class ObserverWindow: NSObject, NSWindowDelegate, NSToolbarDelegate, NSSea
         selectTab(at: index, in: space)
     }
 
+    private var closeHidesWindow: Bool { (currentSpace?.tabs.count ?? 0) <= 1 }
+
     @objc func closeCurrentTab(_ sender: Any?) {
-        guard window.isKeyWindow, window.attachedSheet == nil, let space = currentSpace else { return }
-        if space.record.tabs.count == 1 { hideWindow(sender); return }
-        guard let tab = displayed, !space.busy, (space.activity[tab.id]?.executing ?? 0) == 0 else { return }
+        guard window.isKeyWindow, window.attachedSheet == nil else { return }
+        if closeHidesWindow { hideWindow(sender); return }
+        guard let space = currentSpace, let tab = displayed, !space.busy, (space.activity[tab.id]?.executing ?? 0) == 0 else { return }
         closeTab(spaceID: space.record.id, tabID: tab.id)
     }
     private func closeTab(spaceID: UUID, tabID: UUID) {
